@@ -48,13 +48,9 @@ function plugin_setting_view()
                                 <div style="display: flex">
                                     <div style="width: 50%;margin-right: 20px;">
                                         <div class="progress" style="margin-top: 5px;">
-                                            <div
-                                                    class="progress-bar"
-                                                    role="progressbar"
-                                                    style="width: <?= $percent ?>%"
-                                                    aria-valuenow="<?= $percent ?>"
-                                                    aria-valuemin="0"
-                                                    aria-valuemax="100"><?= round($percent, 2) ?>%
+                                            <div class="progress-bar" role="progressbar" style="width: <?= $percent ?>%"
+                                                aria-valuenow="<?= $percent ?>" aria-valuemin="0" aria-valuemax="100">
+                                                <?= round($percent, 2) ?>%
                                             </div>
                                         </div>
                                     </div>
@@ -86,9 +82,9 @@ function plugin_setting_view()
                         </tr>
                         <tr>
                             <th>系统负载</th>
-                            <td><?= implode(', ', array_map(function ($item) {
-                                    return round(floatval($item), 2);
-                                }, sys_getloadavg())); ?></td>
+                            <td><?= (function_exists('sys_getloadavg') && ($load = sys_getloadavg())) ? implode(', ', array_map(function ($item) {
+                                return round(floatval($item), 2);
+                            }, $load)) : '不支持'; ?></td>
                         </tr>
                         <tr>
                             <th>当前时间</th>
@@ -111,7 +107,8 @@ function plugin_setting_view()
                         </tr>
                         <tr>
                             <th>Emlog注册</th>
-                            <td><?= Register::isRegLocal() ? '<span class="text-success">正版已注册</span>' : '尚未完成正版注册 <a href="' . BLOG_URL . '/admin/auth.php" style="color:red;">去注册</a> <a href="https://www.emlog.net/?ic=SX1I7B5D" target="_blank">购买正版</a>' ?></td>
+                            <td><?= Register::isRegLocal() ? '<span class="text-success">正版已注册</span>' : '尚未完成正版注册 <a href="' . BLOG_URL . '/admin/auth.php" style="color:red;">去注册</a> <a href="https://www.emlog.net/?ic=SX1I7B5D" target="_blank">购买正版</a>' ?>
+                            </td>
                         </tr>
                         <tr>
                             <th>您的角色</th>
@@ -140,23 +137,23 @@ function plugin_setting_view()
                         <tr>
                             <th>开启的插件</th>
                             <td><?php
-                                $server_detail_version = 'unknown';
-                                $pluginModel = new Plugin_Model();
-                                $plugins = Option::get('active_plugins');
-                                if (is_array($plugins) && !empty($plugins)) {
-                                    foreach ($plugins as $item) {
-                                        if (file_exists(EMLOG_ROOT . '/content/plugins/' . $item)) {
-                                            $plugin = $pluginModel->getPluginData($item);
-                                            if ($plugin) {
-                                                echo "<a href='{$plugin['Url']}' target='_blank'>{$plugin['Name']} ({$plugin['Version']})</a>、";
-                                                if ($plugin['Plugin'] === 'server_detail') {
-                                                    $server_detail_version = $plugin['Version'];
-                                                }
+                            $server_detail_version = 'unknown';
+                            $pluginModel = new Plugin_Model();
+                            $plugins = Option::get('active_plugins');
+                            if (is_array($plugins) && !empty($plugins)) {
+                                foreach ($plugins as $item) {
+                                    if (file_exists(EMLOG_ROOT . '/content/plugins/' . $item)) {
+                                        $plugin = $pluginModel->getPluginData($item);
+                                        if ($plugin) {
+                                            echo "<a href='{$plugin['Url']}' target='_blank'>{$plugin['Name']} ({$plugin['Version']})</a>、";
+                                            if ($plugin['Plugin'] === 'server_detail') {
+                                                $server_detail_version = $plugin['Version'];
                                             }
                                         }
                                     }
                                 }
-                                ?></td>
+                            }
+                            ?></td>
                         </tr>
                         <tr>
                             <th>用户数量</th>
@@ -178,11 +175,11 @@ function plugin_setting_view()
                         <tr>
                             <th>总阅读量</th>
                             <td><?php
-                                $sql = "select sum(views) as views, sum(comnum) as comnum from " . DB_PREFIX . 'blog';
-                                $db = Database::getInstance();
-                                $res = $db->query($sql)->fetch_assoc();
-                                echo $res['views'];
-                                ?></td>
+                            $sql = "select sum(views) as views, sum(comnum) as comnum from " . DB_PREFIX . 'blog';
+                            $db = Database::getInstance();
+                            $res = $db->query($sql)->fetch_assoc();
+                            echo $res['views'];
+                            ?></td>
                         </tr>
                         <tr>
                             <th>总评论数</th>
@@ -298,7 +295,7 @@ function plugin_setting_view()
                     <div class="card-head">
                         <span>服务器信息插件信息</span>
                     </div>
-                    <hr/>
+                    <hr />
                     <table class="table table-bordered">
                         <tr>
                             <th>版本号</th>
@@ -307,13 +304,13 @@ function plugin_setting_view()
                         <tr>
                             <th>作者主页</th>
                             <td><?php
-                                $options = Cache::getInstance()->readCache('options');
-                                $blog_name = $options['blogname'];
-                                $blog_url = $options['blogurl'];
-                                ?>
+                            $options = Cache::getInstance()->readCache('options');
+                            $blog_name = $options['blogname'];
+                            $blog_url = $options['blogurl'];
+                            ?>
                                 <a href="https://blog.phpat.com" target="_blank">
                                     <img src="https://blog.phpat.com/logo.png&url=<?= base64_encode($blog_url); ?>&blogname=<?= $blog_name; ?>&type=server_detail&url_type=base64"
-                                         style="width: 1.2em;height:1.2em;vertical-align: middle" alt="server_detail"/>
+                                        style="width: 1.2em;height:1.2em;vertical-align: middle" alt="server_detail" />
                                     子恒博客
                                 </a>
                             </td>
@@ -321,13 +318,15 @@ function plugin_setting_view()
                         <tr>
                             <th>github</th>
                             <td>
-                                <a href="https://github.com/jaeheng/server_detail" target="_blank">https://github.com/jaeheng/server_detail</a>
+                                <a href="https://github.com/jaeheng/server_detail"
+                                    target="_blank">https://github.com/jaeheng/server_detail</a>
                             </td>
                         </tr>
                         <tr>
                             <th>Emlog应用商店</th>
                             <td>
-                                <a href="https://www.emlog.net/plugin/detail/584" target="_blank">https://www.emlog.net/plugin/detail/584</a>
+                                <a href="https://www.emlog.net/plugin/detail/584"
+                                    target="_blank">https://www.emlog.net/plugin/detail/584</a>
                                 (<a href="https://www.emlog.net/author/index/74" target="_blank">获取更多模版/插件</a>)
                             </td>
                         </tr>
