@@ -64,11 +64,11 @@ class ServerDetail
 
     public function getDiskUsage()
     {
-        $total_size = disk_total_space('.');
-        $free_size = disk_free_space('.');
+        $total_size = @disk_total_space('.');
+        $free_size = @disk_free_space('.');
         $usage = $total_size - $free_size;
         return [
-            'percent' => ($usage / $total_size) * 100,
+            'percent' => $total_size > 0 ? ($usage / $total_size) * 100 : 0,
             'usage' => $usage,
             'total_size' => $total_size,
             'free_size' => $free_size

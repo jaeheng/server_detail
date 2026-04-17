@@ -11,12 +11,50 @@ function plugin_setting_view()
     $sta = $CACHE->readCache('sta');
     ?>
     <style>
+    <style>
         .table th {
             width: 180px;
         }
-
         .table td {
             word-break: break-all;
+        }
+        /* 标签样式 */
+        .sd-tag {
+            display: inline-block;
+            padding: 2px 8px;
+            margin: 2px;
+            background-color: #f1f3f9;
+            color: #4e73df;
+            border-radius: 4px;
+            font-size: 12px;
+            border: 1px solid #e3e6f0;
+            transition: all 0.2s;
+        }
+        .sd-tag a {
+            color: inherit !important;
+            text-decoration: none !important;
+        }
+        .sd-tag:hover {
+            background-color: #4e73df;
+            color: #fff !important;
+        }
+        .sd-tag小 {
+            font-size: 10px;
+            opacity: 0.8;
+            margin-left: 3px;
+        }
+        /* 复制按钮样式 */
+        .copy-btn {
+            cursor: pointer;
+            margin-left: 8px;
+            color: #858796;
+            transition: color 0.2s;
+        }
+        .copy-btn:hover {
+            color: #4e73df;
+        }
+        .copy-success {
+            color: #1cc88a !important;
         }
     </style>
     <div class="d-sm-flex align-items-center justify-content-between mb-4">
@@ -99,7 +137,7 @@ function plugin_setting_view()
                     <table class="table table-bordered">
                         <tr>
                             <th>访问地址</th>
-                            <td><a href="<?= BLOG_URL; ?>" target="_blank"><?= BLOG_URL; ?></a></td>
+                            <td><a href="<?= BLOG_URL; ?>" target="_blank"><?= BLOG_URL; ?></a> <i class="fa fa-copy copy-btn" title="点击复制" onclick="copyText('<?= BLOG_URL; ?>', this)"></i></td>
                         </tr>
                         <tr>
                             <th>博客名称</th>
@@ -136,7 +174,8 @@ function plugin_setting_view()
                         </tr>
                         <tr>
                             <th>开启的插件</th>
-                            <td><?php
+                            <td><div style="max-height: 150px; overflow-y: auto;">
+                            <?php
                             $server_detail_version = 'unknown';
                             $pluginModel = new Plugin_Model();
                             $plugins = Option::get('active_plugins');
@@ -145,15 +184,14 @@ function plugin_setting_view()
                                     if (file_exists(EMLOG_ROOT . '/content/plugins/' . $item)) {
                                         $plugin = $pluginModel->getPluginData($item);
                                         if ($plugin) {
-                                            echo "<a href='{$plugin['Url']}' target='_blank'>{$plugin['Name']} ({$plugin['Version']})</a>、";
-                                            if ($plugin['Plugin'] === 'server_detail') {
-                                                $server_detail_version = $plugin['Version'];
-                                            }
+                                            $is_this = ($plugin['Plugin'] === 'server_detail');
+                                            if ($is_this) $server_detail_version = $plugin['Version'];
+                                            echo "<span class='sd-tag'><a href='{$plugin['Url']}' target='_blank'>{$plugin['Name']} <small>({$plugin['Version']})</small></a></span>";
                                         }
                                     }
                                 }
                             }
-                            ?></td>
+                            ?></div></td>
                         </tr>
                         <tr>
                             <th>用户数量</th>
@@ -238,7 +276,7 @@ function plugin_setting_view()
                         </tr>
                         <tr>
                             <th>curl版本</th>
-                            <td><?= curl_version()['version']; ?></td>
+                            <td><?= function_exists('curl_version') ? curl_version()['version'] : '未安装'; ?></td>
                         </tr>
                         <tr>
                             <th>zip扩展</th>
@@ -253,27 +291,27 @@ function plugin_setting_view()
                     <table class="table table-bordered">
                         <tr>
                             <th>根目录</th>
-                            <td><?= EMLOG_ROOT; ?></td>
+                            <td><?= EMLOG_ROOT; ?> <i class="fa fa-copy copy-btn" title="点击复制" onclick="copyText('<?= addslashes(EMLOG_ROOT); ?>', this)"></i></td>
                         </tr>
                         <tr>
                             <th>php.ini文件</th>
-                            <td><?= php_ini_loaded_file(); ?></td>
+                            <td><?= php_ini_loaded_file(); ?> <i class="fa fa-copy copy-btn" title="点击复制" onclick="copyText('<?= addslashes(php_ini_loaded_file()); ?>', this)"></i></td>
                         </tr>
                         <tr>
                             <th>php安装目录</th>
-                            <td><?= PHP_BINDIR; ?></td>
+                            <td><?= PHP_BINDIR; ?> <i class="fa fa-copy copy-btn" title="点击复制" onclick="copyText('<?= addslashes(PHP_BINDIR); ?>', this)"></i></td>
                         </tr>
                         <tr>
                             <th>emlog插件路径</th>
-                            <td><?= EMLOG_ROOT . '/content/plugins/'; ?></td>
+                            <td><?= EMLOG_ROOT . '/content/plugins/'; ?> <i class="fa fa-copy copy-btn" title="点击复制" onclick="copyText('<?= addslashes(EMLOG_ROOT . '/content/plugins/'); ?>', this)"></i></td>
                         </tr>
                         <tr>
                             <th>emlog模版路径</th>
-                            <td><?= TPLS_PATH; ?></td>
+                            <td><?= TPLS_PATH; ?> <i class="fa fa-copy copy-btn" title="点击复制" onclick="copyText('<?= addslashes(TPLS_PATH); ?>', this)"></i></td>
                         </tr>
                         <tr>
                             <th>emlog后台模版路径</th>
-                            <td><?= ADMIN_TEMPLATE_PATH; ?></td>
+                            <td><?= ADMIN_TEMPLATE_PATH; ?> <i class="fa fa-copy copy-btn" title="点击复制" onclick="copyText('<?= addslashes(ADMIN_TEMPLATE_PATH); ?>', this)"></i></td>
                         </tr>
                         <tr>
                             <th>cookie路径</th>
@@ -281,11 +319,19 @@ function plugin_setting_view()
                         </tr>
                         <tr>
                             <th>session路径</th>
-                            <td><?= ini_get('session.save_path') ?: '/tmp'; ?></td>
+                            <td><?= ini_get('session.save_path') ?: '/tmp'; ?> <i class="fa fa-copy copy-btn" title="点击复制" onclick="copyText('<?= addslashes(ini_get('session.save_path') ?: '/tmp'); ?>', this)"></i></td>
                         </tr>
                         <tr>
                             <th>扩展</th>
-                            <td><?= implode(', ', get_loaded_extensions()); ?></td>
+                            <td><div style="max-height: 150px; overflow-y: auto;">
+                                <?php
+                                $exts = get_loaded_extensions();
+                                natcasesort($exts);
+                                foreach ($exts as $e) {
+                                    echo "<span class='sd-tag'>$e</span>";
+                                }
+                                ?>
+                            </div></td>
                         </tr>
                     </table>
                 </div>
@@ -338,6 +384,22 @@ function plugin_setting_view()
 
 
     <script>
+        function copyText(text, btn) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+            
+            // 成功提示
+            const originalClass = btn.className;
+            btn.className = 'fa fa-check copy-btn copy-success';
+            setTimeout(() => {
+                btn.className = originalClass;
+            }, 1000);
+        }
+
         setTimeout(hideActived, 3600);
         $("#menu_category_ext").addClass('active');
         $("#menu_ext").addClass('show');
